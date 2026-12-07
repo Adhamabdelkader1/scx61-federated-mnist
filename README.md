@@ -25,16 +25,20 @@ Docker cluster — verified against a serial oracle to 1e-16.*
 
 | Name | GitHub | Part owned |
 |---|---|---|
-| `<member 1 name>` | `@<handle>` | cluster + Dockerfile |
-| `<member 2 name>` | `@<handle>` | serial baseline + data |
-| `<member 3 name>` | `@<handle>` | MPI federated version |
-| `<member 4 name>` | `@<handle>` | correctness + benchmarks |
-| `<member 5 name>` | `@<handle>` | README, docs, extension |
+| Doaa Ahmed | @DoaaAhmed91 | cluster and build |
+| Bassant Mostafa | @bassant_demerdash | data pipeline and the non-IID split |
+| Mohamed Ebrahim | @ghonimoo | model, schedule and seeding |
+| Adham Abdelkader | @Adhamabdelkader1 | serial baseline and correctness test |
+| Sama Mohamed | @Sama M.Saber-50 | MPI federated version |
+| Zahraa Mohamed | @Zahraa-028 | benchmarks, extension and docs |
+
 
 **SCx61 Distributed Computing — BFCAI (Faculty of Computers and Artificial Intelligence), Benha University — Fall 2026.**
 
-> Fill in the names and handles. Every member must have at least one commit
-> from their own account, and `CONTRIBUTIONS.md` must match the git history.
+
+> Six parts, one owner each. The split, the files and the percentages are in
+> CONTRIBUTIONS.md, and every member has committed their own part from their
+> own account.
 
 ---
 
