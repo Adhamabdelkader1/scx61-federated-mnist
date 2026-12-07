@@ -1,0 +1,31 @@
+# ---- data: never commit the dataset ----
+data/mnist/
+data/*.gz
+data/raw/
+!data/sample/
+
+# ---- secrets ----
+.env
+*.pem
+*.key
+id_ed25519*
+!docs/screenshots/
+
+# ---- run output ----
+results/*
+!results/.gitkeep
+*.npz
+*.log
+
+# ---- python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
