@@ -30,7 +30,7 @@ Docker cluster — verified against a serial oracle to 1e-16.*
 | Mohamed Ebrahim | @ghonimoo | model, schedule and seeding |
 | Adham Abdelkader | @Adhamabdelkader1 | serial baseline and correctness test |
 | Sama Mohamed | @Sama M.Saber-50 | MPI federated version |
-| Zahraa Mohamed | @Zahraa-028 | benchmarks, extension and docs |
+| Zahraa Mohamed Ragab | @Zahraa-028 | benchmarks, extension and docs |
 
 
 **SCx61 Distributed Computing — BFCAI (Faculty of Computers and Artificial Intelligence), Benha University — Fall 2026.**
