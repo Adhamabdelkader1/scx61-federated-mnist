@@ -90,7 +90,13 @@ def save_schedule(schedule, path):
 
 
 def initial_theta(seed=42):
-    """Deterministic starting point (zeros: a deliberately blind first guess)."""
+    """Deterministic starting point (zeros: a deliberately blind first guess).
+
+    `seed` is accepted but deliberately unused: the starting point is identical
+    in the serial oracle and in the MPI program whatever the seed is, so a
+    difference between the two can only come from the data, the schedule or the
+    arithmetic - never from a different initial guess.
+    """
     return np.zeros(THETA_LEN, dtype=np.float64)
 
 
