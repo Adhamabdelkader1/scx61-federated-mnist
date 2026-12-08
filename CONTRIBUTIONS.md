@@ -9,7 +9,7 @@ contribution marks.
 
 | # | Member | GitHub | Part owned | Files | % |
 |---|---|---|---|---|---|
-| 1 | Doaa Ahmed | @DoaaAhmed91 | *Cluster and build* - the 3-node Docker cluster, the image, the one-command entry points | docker-compose.yml, Dockerfile, entrypoint.sh, Makefile, .env.example | 17 |
+| 1 | Doaa Ahmed Elbasha| @DoaaAhmed91 | *Cluster and build* - the 3-node Docker cluster, the image, the one-command entry points | docker-compose.yml, Dockerfile, entrypoint.sh, Makefile, .env.example | 17 |
 | 2 | Bassant Mostafa Demerdash| @bassant_demerdash | *Data pipeline and the non-IID split* - how MNIST is fetched and verified, and why each client holds only 2-3 digits | data/download.sh, data/README.md, data/sample/, .gitignore, src/common/fl_data.py | 17 |
 | 3 | Mohamed Ebrahim | @ghonimoo | *Model, schedule and seeding* - the softmax model, the local training step, who takes part in which round, and why two runs give the same numbers | src/common/fl_common.py, src/common/fl_config.py | 17 |
 | 4 | Adham Abdelkader | @Adhamabdelkader1 | *Serial baseline and correctness* - the one-process baseline, the serial oracle, and the PASS/FAIL test that compares them | src/serial/train_centralized.py, src/serial/fedavg_oracle.py, tests/test_correctness.py | 17 |
