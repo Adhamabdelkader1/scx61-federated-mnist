@@ -1,7 +1,8 @@
 """Regenerate docs/slides.pdf - the 10-slide deck, following the brief's outline.
 
-Numbers are written as <placeholders> on purpose: fill them from the real run
-before presenting. A deck with invented numbers is worse than a deck with gaps.
+Anything that has not been measured yet says so on the slide. Replace a "not
+measured yet" line only with a value from a real run: a deck with invented
+numbers is worse than a deck with gaps.
 """
 from pathlib import Path
 
@@ -20,7 +21,8 @@ SLIDES = [
         "Team MPI Ay7aga - SCx61 Distributed Computing",
         "BFCAI, Benha University - Fall 2026",
         "",
-        "Result: <N>x faster on <M> workers, model verified against the serial oracle",
+        "Result: the model is verified against the serial oracle - make test prints PASS",
+        "Speedup is not measured yet: it comes from make bench on the cluster.",
     ]),
     ("The problem", [
         "The data cannot move: it is private, regulated, or too big to centralise.",
@@ -51,7 +53,8 @@ SLIDES = [
         "make run-dist                  -> federated rounds on the cluster",
         "make test                      -> PASS",
         "",
-        "(Fallback: the recorded demo video, linked in the README.)",
+        "(No demo video is recorded yet: the fallback is the same commands on any",
+        "machine with MPI, with docs/FAILURE_LOG.md as the evidence from the run.)",
     ]),
     ("Correctness: the distributed answer is the same answer", [
         "We compare against a SERIAL ORACLE, not against centralized training:",
@@ -60,29 +63,31 @@ SLIDES = [
         "",
         "PASS requires: final models agree to 1e-6, accuracies within 0.5 pp.",
         "",
-        "Measured: max |weight difference| = <value>   (float64 summation order only)",
+        "Measured: max |weight difference| = 1.11e-16   (float64 summation order only)",
         "",
         "Centralized vs federated accuracy is reported separately - the gap is the",
         "cost of non-IID federation, not a bug.",
     ]),
     ("Benchmarks", ["__SPEEDUP__"]),
-    ("The failure: <one-line name>", [
-        "Symptom:  <what we saw - exact error or log line>",
+    ("The failure: every client trained on the wrong rows", [
+        "Symptom: the MPI run finished, exited 0, and printed a plausible accuracy -",
+        "  but it disagreed with the oracle: 0.5530 against 0.8045, max |W diff| 0.128.",
         "",
-        "Hypotheses we considered:",
-        "  - <hypothesis 1>      -> test: <...>  -> rejected / confirmed",
-        "  - <hypothesis 2>      -> test: <...>  -> rejected / confirmed",
+        "Hypotheses: (1) a different schedule, (2) different per-client seeds,",
+        "  (3) a different weighted average, (4) clients training on the wrong rows.",
+        "Tests: schedule, seeds and aggregation were identical in both programs",
+        "  (same selected clients, same shard sizes), so the first three were rejected.",
         "",
-        "Root cause: <the real reason>",
-        "Fix: <the smallest change>",
-        "Verification: <command + output>",
-        "",
-        "Full write-up: docs/FAILURE_LOG.md",
+        "Root cause: the send buffer was packed in row order while Scatterv was given",
+        "  shard-ordered sendcounts and displs, so every rank got a full, valid, wrong block.",
+        "Fix: build the buffer in shard order, by stacking the shards in client order.",
+        "Verification: oracle and MPI match round by round, max |W diff| = 1.11e-16,",
+        "  and make test prints PASS. Full write-up: docs/FAILURE_LOG.md.",
     ]),
     ("Our extension + limitations", [
         "Extension: non-IID severity sweep",
         "  same data, same clients, same rounds - only classes/client changes 10 -> 2",
-        "  result: <X pp accuracy drop>, chart in docs/extension_noniid.png",
+        "  result: not measured yet; make extension prints it, chart in docs/extension_noniid.png",
         "",
         "Limits, honestly:",
         "  - client dropout mid-round is still unhandled",
@@ -90,11 +95,12 @@ SLIDES = [
         "  - scaling is bounded by the fixed dataset size",
     ]),
     ("Who did what", [
-        "<member 1>  cluster, image, networking",
-        "<member 2>  data + serial baseline",
-        "<member 3>  MPI federated version",
-        "<member 4>  correctness + benchmarks",
-        "<member 5>  README, docs, extension, slides",
+        "Doaa Ahmed         - cluster, image, networking",
+        "Bassant Mostafa    - data pipeline and the non-IID split",
+        "Mohamed Ebrahim    - model, schedule and seeding",
+        "Adham Abdelkader   - serial baseline and correctness",
+        "Sama Mohamed       - MPI federated version",
+        "Zahraa Mohamed     - benchmarks, extension and docs",
         "",
         "Everyone can explain their part and how it feeds the next one.",
     ]),
@@ -139,22 +145,29 @@ def main():
                 c.setFont("Helvetica-Oblique", 13)
                 c.drawString(1.6 * cm, y, "docs/architecture.png (missing)")
         elif lines and lines[0] == "__SPEEDUP__":
-            img = HERE / "speedup.png"
-            if img.exists():
-                c.drawImage(str(img), 1.4 * cm, 1.9 * cm, width=11.5 * cm,
-                            height=H - 5.8 * cm, preserveAspectRatio=True, anchor="n")
-            c.setFont("Helvetica", 12)
-            tx = 13.6 * cm
-            c.drawString(tx, y, "Workers   median (s)   speedup   efficiency")
-            c.setFont("Helvetica", 11)
-            rows = [("<from make bench>", "<...>", "<...>", "<...>") for _ in range(3)]
-            yy = y - 0.8 * cm
-            for w_, t_, s_, e_ in rows:
-                c.drawString(tx, yy, f"{w_:<18}{t_:<13}{s_:<10}{e_}")
-                yy -= 0.65 * cm
-            c.setFont("Helvetica-Oblique", 9.5)
-            c.drawString(tx, yy - 0.5 * cm, "docs/speedup.png is drawn from")
-            c.drawString(tx, yy - 1.1 * cm, "benchmarks/results.csv - never by hand.")
+            # no chart on this slide: nothing has been measured yet, so the
+            # table stands on its own instead of next to a placeholder image
+            cols = [3.4, 10.2, 16.6, 23.0]
+            head = ["Workers", "median (s)", "speedup", "efficiency"]
+            top = H - 6.4 * cm
+            c.setFillColorRGB(0.12, 0.23, 0.35)
+            c.setFont("Helvetica-Bold", 17)
+            for cx, h_ in zip(cols, head):
+                c.drawString(cx * cm, top, h_)
+            c.setStrokeColorRGB(0.12, 0.23, 0.35)
+            c.setLineWidth(1.2)
+            c.line(3.2 * cm, top - 0.5 * cm, 27.6 * cm, top - 0.5 * cm)
+            c.setFillColorRGB(0.1, 0.1, 0.1)
+            c.setFont("Helvetica", 16)
+            yy = top - 1.9 * cm
+            for w_ in ("1", "2", "4"):
+                c.drawString(cols[0] * cm, yy, w_)
+                for cx in cols[1:]:
+                    c.drawString(cx * cm, yy, "not measured")
+                yy -= 1.5 * cm
+            c.setFont("Helvetica-Oblique", 13)
+            c.drawString(3.4 * cm, yy - 1.0 * cm,
+                         "make bench produces this table; it has not been run yet.")
         else:
             for raw in lines:
                 if not raw.strip():
