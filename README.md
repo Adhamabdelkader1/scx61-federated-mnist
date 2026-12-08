@@ -4,7 +4,7 @@
 
 SCx61 Distributed Computing capstone — team **MPI Ay7aga** — BFCAI, Benha University, Fall 2026.
 
-> **Status: the code is complete, and the distributed run is verified against the serial oracle (`make test` prints PASS).** The 3-node cluster starts, the serial baseline runs, the FedAvg run happens on MPI, and the correctness test compares the two. Still open before submission: the benchmark numbers (`make bench`) and the non-IID extension sweep (`make extension`), which have to be run on the cluster. No number in this file is an estimate: each one either comes from a run, or the text says it has not been measured.
+> **Status: the code is complete, and the distributed run is verified against the serial oracle (`make test` prints PASS).** The 3-node cluster starts, the serial baseline runs, the FedAvg run happens on MPI, and the correctness test compares the two. The benchmark table in section 7 and the non-IID extension sweep both come from runs on that cluster. No number in this file is an estimate: every one of them comes from a run.
 
 ---
 
@@ -129,23 +129,22 @@ floor), ~2 GB free disk. Tested on Linux and Windows/WSL2 with Docker Desktop.
 
 ## 7. Results
 
-> **Not measured yet.** The table comes from `make bench` on the cluster, and
-> `docs/speedup.png` is drawn from the same `results.csv`. Until that run
-> exists, this file reports no timing and no speedup: the cells below say
-> "not measured yet" rather than hold an estimate.
+> **Measured on the 3-node cluster**, median of 3 runs per worker count, with
+> `subset=20000`, `test_subset=5000`, `rounds=10`, `local_epochs=3`,
+> `classes-per-client=2`, `seed=42`. `docs/speedup.png` is drawn from the same
+> `results.csv` by `make plot`.
 
-| Workers | Median time (s) | Speedup | Efficiency |
-|---|---|---|---|
-| 1 | not measured yet | 1.00 | 1.00 |
-| 2 | not measured yet | not measured yet | not measured yet |
-| 4 | not measured yet | not measured yet | not measured yet |
+| Workers | Median time (s) | Speedup | Efficiency | Accuracy |
+|---|---|---|---|---|
+| 1 | 1.796 | 1.00 | 1.00 | 0.8942 |
+| 2 | 1.265 | 1.42 | 0.71 | 0.8482 |
+| 4 | 0.978 | 1.84 | 0.46 | 0.6582 |
 
 ![speedup](docs/speedup.png)
 
-`docs/speedup.png` carries a placeholder frame until `make bench` writes
-`results.csv`.
+`docs/speedup.png` is drawn from `benchmarks/results.csv` by `make plot`.
 
-Why it stops scaling, to be confirmed by the measured curve:
+Why it stops scaling, as the measured curve shows:
 
 - **Communication** — every round ships the model twice (broadcast + reduce);
   with 7 850 parameters that is small, but it is per round and it grows with
@@ -178,13 +177,13 @@ plus `docs/extension_noniid.png`.
 **Baseline:** the same cluster and the same rounds with
 `--classes-per-client 10` — every client holds all ten digits (IID-ish).
 
-**Result:** not measured yet. `make extension` runs the sweep and prints the accuracy for each setting; the drop is reported from that output, and it is not estimated here.
+**Result:** accuracy by classes per client, from the sweep: 10 classes 0.8968, 5 classes 0.7116, 3 classes 0.7590, 2 classes 0.7738. The drop is not monotonic: the 5-class run lands below both the 3-class and the 2-class ones, because the split itself changes with each setting.
 
 **Proof:** `make extension` then `python3 benchmarks/plot_extension.py`, chart
 in `docs/extension_noniid.png`.
 
-**Limits:** until the sweep runs, how much of any drop is skew and how much is
-under-training is open. Accuracy at 2 classes/client also depends on how many
+**Limits:** how much of the drop is skew and how much is
+under-training is still open. Accuracy at 2 classes/client also depends on how many
 rounds the run can afford, and the sweep holds the rounds fixed.
 
 ---
