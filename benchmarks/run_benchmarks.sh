@@ -20,10 +20,10 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 WORKERS="${WORKERS:-1 2 4}"
 REPS="${REPS:-3}"
-SUBSET="${SUBSET:-20000}"
-TEST_SUBSET="${TEST_SUBSET:-5000}"
+SUBSET="${SUBSET:-50000}"
+TEST_SUBSET="${TEST_SUBSET:-10000}"
 ROUNDS="${ROUNDS:-10}"
-CLASSES="${CLASSES:-2}"
+ALPHA="${ALPHA:-0.5}"
 LOCAL_EPOCHS="${LOCAL_EPOCHS:-3}"
 SEED="${SEED:-42}"
 OUT_CSV="${OUT_CSV:-benchmarks/results.csv}"
@@ -42,7 +42,7 @@ if [ ! -f "$OUT_CSV" ]; then
 fi
 
 echo "benchmark: workers=[$WORKERS] reps=$REPS subset=$SUBSET rounds=$ROUNDS"
-echo "           local_epochs=$LOCAL_EPOCHS classes/client=$CLASSES seed=$SEED"
+echo "           local_epochs=$LOCAL_EPOCHS dirichlet alpha=$ALPHA seed=$SEED"
 echo "           output: $OUT_CSV"
 echo ""
 
@@ -56,7 +56,7 @@ for w in $WORKERS; do
     "$MPIRUN" "${HOSTARGS[@]}" -n "$((w + 1))" \
       python3 src/distributed/fedavg_mpi.py \
         --clients "$w" --rounds "$ROUNDS" --subset "$SUBSET" \
-        --test-subset "$TEST_SUBSET" --classes-per-client "$CLASSES" \
+        --test-subset "$TEST_SUBSET" --partition dirichlet --alpha "$ALPHA" \
         --local-epochs "$LOCAL_EPOCHS" --seed "$SEED" --quiet \
         --out "$out" > "$log" 2>&1
     rc=$?

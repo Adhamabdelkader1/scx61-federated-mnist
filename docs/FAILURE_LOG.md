@@ -1,8 +1,8 @@
 # Failure log
 
-Two entries. The first is a real bug hit while building this repo, with the
-actual evidence and the actual fix. The second is the bug from the cluster run,
-filled in at Stage 3.
+Three entries. The first two are real bugs hit while building this repo, with
+the actual evidence and the actual fix. The third is the bug from the cluster
+run, filled in at Stage 3.
 
 Keep this file honest: a failure log with a made-up bug is worth less than an
 empty one.
@@ -85,6 +85,98 @@ that found hypothesis 4. It did **not** get the last word: the ranking was
 useful, but the actual confirmation was running both programs on one round and
 comparing the printed shard sizes and the weight difference — the 0.128 gap was
 the evidence, not the suggestion.
+
+
+---
+
+## Failure: the 5-class split trained on 125 262 rows instead of 50 000
+
+**Symptom.** Nothing crashed and nothing warned. The only visible sign was one
+line in the server log, and it only looks wrong if you remember what you asked
+for:
+
+```
+$ python3 src/serial/fedavg_oracle.py --subset 50000 --clients 5 --classes-per-client 5
+oracle: 5 clients, shard sizes [25262, 24738, 25262, 24738, 25262], ...
+```
+
+Five shards, 50 000 rows requested, **125 262 rows of work**. The federated run
+was doing two and a half times the work of the serial baseline with the same
+`--subset`, so every timing comparison in the README was comparing different
+amounts of work. Accuracy looked fine, because both programs used the same
+(wrong) shards.
+
+**Hypotheses.**
+
+1. `--subset` is not being applied and the run used all 60 000 rows.
+2. The shards overlap: the same rows appear on more than one client.
+3. `np.where(np.isin(...))` is returning duplicates within one client.
+
+**Tests.**
+
+- *Hypothesis 1* - the same command with `--subset 20000` gave 50 176 rows, and
+  with `--subset 50000` gave 125 262. The number moves with the subset, so the
+  subset is applied. Rejected.
+- *Hypothesis 3* - `np.where` returns each index once by construction.
+  Rejected by inspection.
+- *Hypothesis 2* - the one that survived. Measured directly:
+
+```
+$ python3 -c "...; print(sum(len(s) for s in shards), len(set(concat)))"
+k=2  total 50000  duplicated 0
+k=3  total 75262  duplicated 25262
+k=5  total 125262 duplicated 75262
+k=10 total 50000  duplicated 0
+```
+
+**Root cause.** The split assigned classes to clients with a modulo wrap:
+
+```python
+assign = [[order[(c * k + j) % 10] for j in range(k)] for c in range(n_clients)]
+```
+
+With 5 clients x 5 classes that is 25 class slots over 10 digits, so digits
+0-4 go to clients 0, 2 and 4 and digits 5-9 go to clients 1 and 3. Each client
+then took **every** row of its digits, so rows of digits 0-4 were trained on
+three times per round and rows of 5-9 twice. The bug is invisible at k=2
+(10 slots, 10 digits, no overlap), which is the configuration the labs used -
+it only appears once the team moved to 5 classes per client.
+
+**Fix.** Split each class's rows among the clients that hold it, so a class
+held by three clients is dealt out in three disjoint parts:
+
+```python
+for cls in range(N_CLASSES):
+    rows = np.where(y == cls)[0]
+    rows = rows[rng.permutation(len(rows))]
+    for c, part in zip(holders[cls], np.array_split(rows, len(holders[cls]))):
+        shards[c].append(part)
+```
+
+**Verification.** The row count is now a hard check in both programs, not a
+comment. The oracle refuses to start and the MPI server aborts the job:
+
+```
+oracle: shards cover 50000 training rows exactly once
+server: shards cover 50000 rows exactly once
+```
+
+and the unit test covers the property for every (clients, classes) pair the
+team uses:
+
+```
+$ make test-unit
+  ok    clients=5 classes=5: 50000 rows, 0 duplicated
+RESULT: PASS
+```
+
+**AI use.** The AI assistant wrote the original modulo split, and the same
+assistant found the double counting only after being asked "does the federated
+run train on exactly the rows the baseline trains on?". It then proposed the
+per-class `array_split` fix and the row-count guard. What it got wrong is worth
+recording: the first version looked correct, passed the correctness test (both
+sides used the same shards) and printed a plausible accuracy - the mistake was
+caught by counting rows, not by reading the code.
 
 ---
 
